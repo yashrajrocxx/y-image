@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block title %}Godshand Image Studio{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 60px;">
+  <h1 style="font-family: 'Waldenburg', sans-serif; font-size: 48px; font-weight: 300; margin-bottom: 12px; letter-spacing: -0.96px; line-height: 1.08;">Image Upscaling Studio</h1>
+  <p style="font-family: 'Inter', sans-serif; font-size: 18px; color: #777169; letter-spacing: 0.18px; max-width: 600px; line-height: 1.6;">Upscale and enhance images locally on your GPU using Real-ESRGAN with optional GFPGAN face restoration.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 60px;">
+  <!-- Upload Panel -->
+  <div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div style="margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px;">
+          {% for category, message in messages %}
+            <div style="padding: 12px 16px; border-radius: 8px; background: {% if category == 'success' %}#f0fdf4{% elif category == 'danger' %}#fef2f2{% else %}#fffbeb{% endif %}; color: {% if category == 'success' %}#15803d{% elif category == 'danger' %}#991b1b{% else %}#92400e{% endif %}; font-size: 14px; border-left: 3px solid {% if category == 'success' %}#22c55e{% elif category == 'danger' %}#ef4444{% else %}#eab308{% endif %}; font-family: 'Inter', sans-serif;">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 20px;">
+      <div>
+        <label for="images" style="display: block; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; margin-bottom: 8px; color: #000000; letter-spacing: 0.15px;">Select Images</label>
+        <input class="form-control" type="file" id="images" name="images" multiple accept="image/*" required style="border: 1px solid #e5e5e5; border-radius: 8px; padding: 12px 16px; background: #ffffff; font-family: 'Inter', sans-serif; font-size: 16px; color: #4e4e4e;">
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div>
+          <label for="mode" style="display: block; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; margin-bottom: 8px; color: #000000; letter-spacing: 0.15px;">Processing Mode</label>
+          <select class="form-select" id="mode" name="mode" style="border: 1px solid #e5e5e5; border-radius: 8px; padding: 12px 16px; background: #ffffff; font-family: 'Inter', sans-serif; font-size: 16px; color: #4e4e4e;">
+            <option value="general" {% if mode == 'general' %}selected{% endif %}>General</option>
+            <option value="portrait" {% if mode == 'portrait' %}selected{% endif %}>Portrait + Face</option>
+            <option value="anime" {% if mode == 'anime' %}selected{% endif %}>Anime</option>
+          </select>
+        </div>
+        <div>
+          <label for="scale" style="display: block; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; margin-bottom: 8px; color: #000000; letter-spacing: 0.15px;">Upscale Factor</label>
+          <select class="form-select" id="scale" name="scale" style="border: 1px solid #e5e5e5; border-radius: 8px; padding: 12px 16px; background: #ffffff; font-family: 'Inter', sans-serif; font-size: 16px; color: #4e4e4e;">
+            <option value="4" {% if scale == 4 %}selected{% endif %}>4x Upscale</option>
+            <option value="9" {% if scale == 9 %}selected{% endif %}>9x Upscale</option>
+            <option value="12" {% if scale == 12 %}selected{% endif %}>12x Upscale</option>
+            <option value="16" {% if scale == 16 %}selected{% endif %}>16x Upscale</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" style="padding: 12px 24px; background: #000000; color: #ffffff; border: none; border-radius: 9999px; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; box-shadow: rgba(0,0,0,0.4) 0px 0px 1px, rgba(0,0,0,0.04) 0px 4px 4px; transition: all 0.2s ease; letter-spacing: 0.15px;">Process Images</button>
+    </form>
+  </div>
+
+  <!-- Info Panel -->
+  <div>
+    <h3 style="font-family: 'Waldenburg', sans-serif; font-size: 20px; font-weight: 300; margin-bottom: 20px; color: #000000;">How It Works</h3>
+    <div style="display: flex; flex-direction: column; gap: 18px;">
+      <div>
+        <p style="font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; color: #777169; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 6px;">Upload</p>
+        <p style="font-family: 'Inter', sans-serif; font-size: 16px; color: #4e4e4e; line-height: 1.5; letter-spacing: 0.16px;">Select one or multiple images in PNG, JPG, WebP format.</p>
+      </div>
+      <div>
+        <p style="font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; color: #777169; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 6px;">Configure</p>
+        <p style="font-family: 'Inter', sans-serif; font-size: 16px; color: #4e4e4e; line-height: 1.5; letter-spacing: 0.16px;">Choose a mode and upscale factor. Portrait mode includes face restoration.</p>
+      </div>
+      <div>
+        <p style="font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; color: #777169; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 6px;">Process</p>
+        <p style="font-family: 'Inter', sans-serif; font-size: 16px; color: #4e4e4e; line-height: 1.5; letter-spacing: 0.16px;">GPU inference runs locally. Higher scales and larger images take longer.</p>
+      </div>
+      <div>
+        <p style="font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; color: #777169; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 6px;">Compare</p>
+        <p style="font-family: 'Inter', sans-serif; font-size: 16px; color: #4e4e4e; line-height: 1.5; letter-spacing: 0.16px;">Use the slider to see before and after results side by side.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if results %}
+<div>
+  <h2 style="font-family: 'Waldenburg', sans-serif; font-size: 32px; font-weight: 300; margin-bottom: 40px; letter-spacing: -0.64px; line-height: 1.13;">Results</h2>
+  
+  {% for item in results %}
+    <div style="margin-bottom: 80px;">
+      <p style="font-family: 'Inter', sans-serif; font-size: 13px; color: #777169; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.7px; font-weight: 500;">{{ item.name }}</p>
+      
+      <div style="position: relative; width: 100%; max-width: 900px; border-radius: 12px; box-shadow: rgba(0,0,0,0.06) 0px 0px 0px 1px, rgba(0,0,0,0.04) 0px 4px 4px; overflow: hidden;">
+        <!-- Before/After Slider Container -->
+        <div class="before-after-container" style="position: relative; width: 100%; padding-bottom: 66.67%;">
+          <!-- Before Image (always visible) -->
+          <img src="{{ item.input_url }}" alt="Original {{ item.name }}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block;">
+          
+          <!-- After Image (clipped by slider) -->
+          <div class="before-after-overlay" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; width: 50%; overflow: hidden;">
+            <img src="{{ item.result_url }}" alt="Upscaled {{ item.name }}" style="position: absolute; top: 0; left: 0; width: 200%; height: 100%; object-fit: cover; display: block;">
+          </div>
+          
+          <!-- Slider Handle -->
+          <div class="before-after-slider" style="position: absolute; top: 0; left: 50%; width: 3px; height: 100%; background: #ffffff; cursor: col-resize; transform: translateX(-50%); box-shadow: rgba(0,0,0,0.2) -3px 0px 8px, rgba(0,0,0,0.2) 3px 0px 8px; z-index: 10;">
+            <div style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; background: #ffffff; border-radius: 9999px; box-shadow: rgba(0,0,0,0.1) 0px 0px 0px 1px inset, rgba(0,0,0,0.15) 0px 2px 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="color: #000000;">
+                <path d="M9 5L5 9M9 5L5 9M9 5V19M9 5L5 1M15 5L19 9M15 5L19 9M15 5V19M15 5L19 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+          
+          <!-- Labels -->
+          <div style="position: absolute; bottom: 12px; left: 12px; padding: 6px 12px; background: rgba(0,0,0,0.6); color: #ffffff; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; z-index: 5;">Original</div>
+          <div style="position: absolute; bottom: 12px; right: 12px; padding: 6px 12px; background: rgba(0,0,0,0.6); color: #ffffff; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; z-index: 5;">Upscaled</div>
+        </div>
+      </div>
+      
+      <div style="margin-top: 16px; text-align: center;">
+        <a href="{{ item.result_url }}" target="_blank" rel="noreferrer" style="font-family: 'Inter', sans-serif; font-size: 14px; color: #000000; text-decoration: none; font-weight: 500; border-bottom: 1px solid #e5e5e5; padding-bottom: 2px; transition: border-color 0.2s ease;">Download Full Resolution →</a>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<script>
+document.querySelectorAll('.before-after-container').forEach(container => {
+  const slider = container.querySelector('.before-after-slider');
+  const overlay = container.querySelector('.before-after-overlay');
+  let isActive = false;
+
+  function updateSlider(e) {
+    if (!isActive && e.type !== 'touchstart' && e.type !== 'mousedown') return;
+    
+    const rect = container.getBoundingClientRect();
+    let x;
+    
+    if (e.touches) {
+      x = e.touches[0].clientX - rect.left;
+    } else {
+      x = e.clientX - rect.left;
+    }
+    
+    x = Math.max(0, Math.min(x, rect.width));
+    const percent = (x / rect.width) * 100;
+    
+    slider.style.left = percent + '%';
+    overlay.style.width = percent + '%';
+  }
+
+  slider.addEventListener('mousedown', () => isActive = true);
+  slider.addEventListener('touchstart', () => isActive = true);
+  document.addEventListener('mouseup', () => isActive = false);
+  document.addEventListener('touchend', () => isActive = false);
+  
+  document.addEventListener('mousemove', updateSlider);
+  document.addEventListener('touchmove', updateSlider);
+  
+  container.addEventListener('click', updateSlider);
+});
+</script>
+
+{% else %}
+<div style="text-align: center; padding: 80px 20px;">
+  <p style="font-family: 'Inter', sans-serif; font-size: 18px; color: #777169; letter-spacing: 0.18px; line-height: 1.6;">Upload images to get started. Results will appear below with an interactive comparison slider.</p>
+</div>
+{% endif %}
+
+{% endblock %}

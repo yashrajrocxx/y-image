@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}Y-Image{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Y-Image Studio</h1>
+  <p>Upscale, restore, and compare images with a premium local AI workflow powered by Real-ESRGAN and GFPGAN.</p>
+  <div class="hero-badges">
+    <span>4x / 9x / 12x / 16x</span>
+    <span>Portrait Face Restore</span>
+    <span>Batch Processing</span>
+  </div>
+</section>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <section class="flash-stack">
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} mb-0">{{ message }}</div>
+      {% endfor %}
+    </section>
+  {% endif %}
+{% endwith %}
+
+<section class="tool-grid">
+  <article class="tool-card">
+    <h2>Upscale Pipeline</h2>
+    <form method="post" enctype="multipart/form-data" id="upscale-form" class="upload-form">
+      <label for="images" class="field-label">Images</label>
+      <label class="dropzone" id="dropzone" for="images">
+        <input class="file-input" type="file" id="images" name="images" multiple accept="image/*" required>
+        <strong>Drop images here or click to browse</strong>
+        <span id="file-count">No files selected</span>
+      </label>
+
+      <div class="field-row">
+        <div>
+          <label for="mode" class="field-label">Mode</label>
+          <select class="form-select" id="mode" name="mode">
+            <option value="general" {% if mode == 'general' %}selected{% endif %}>General</option>
+            <option value="portrait" {% if mode == 'portrait' %}selected{% endif %}>Portrait + Face</option>
+            <option value="anime" {% if mode == 'anime' %}selected{% endif %}>Anime</option>
+          </select>
+        </div>
+        <div>
+          <label for="scale" class="field-label">Upscale</label>
+          <select class="form-select" id="scale" name="scale">
+            <option value="4" {% if scale == 4 %}selected{% endif %}>4x</option>
+            <option value="9" {% if scale == 9 %}selected{% endif %}>9x</option>
+            <option value="12" {% if scale == 12 %}selected{% endif %}>12x</option>
+            <option value="16" {% if scale == 16 %}selected{% endif %}>16x</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" id="process-btn" class="btn btn-primary btn-premium">
+        <span class="btn-label">Process Images</span>
+      </button>
+    </form>
+  </article>
+
+  <article class="tool-card tool-card--muted">
+    <h2>Image Tools</h2>
+    <ul class="feature-list">
+      <li>Side-by-side original vs upscaled comparison</li>
+      <li>Single image download for each output</li>
+      <li>Batch ZIP export for full runs</li>
+    </ul>
+  </article>
+</section>
+
+{% if results %}
+<section class="results-head">
+  <h2>Results</h2>
+  {% if batch_files and (batch_files|length) > 1 %}
+  <a
+    class="batch-download"
+    href="{{ url_for('download_batch') }}?{% for file in batch_files %}file={{ file | urlencode }}{% if not loop.last %}&{% endif %}{% endfor %}"
+  >
+    Download Batch ZIP
+  </a>
+  {% endif %}
+</section>
+
+<section class="results-list">
+  {% for item in results %}
+  <article class="result-item">
+    <div class="result-meta-line">
+      <p>{{ item.name }}</p>
+      <div class="result-actions">
+        <a href="{{ item.result_url }}" target="_blank" rel="noreferrer">Download</a>
+      </div>
+    </div>
+
+    <div class="compare compare--split">
+      <div class="split-pane">
+        <img src="{{ item.input_url }}" alt="Original {{ item.name }}" class="compare-image">
+        <span class="split-label">Original</span>
+      </div>
+      <div class="split-pane">
+        <img src="{{ item.result_url }}" alt="Upscaled {{ item.name }}" class="compare-image">
+        <span class="split-label">Upscaled</span>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+<section class="empty-state premium-empty">
+  <h3>No processed images yet</h3>
+  <p>Drop a few photos above and Y-Image will generate premium upscaled outputs.</p>
+</section>
+{% endif %}
+
+<script>
+  const fileInput = document.getElementById('images');
+  const fileCount = document.getElementById('file-count');
+  const dropzone = document.getElementById('dropzone');
+  const processBtn = document.getElementById('process-btn');
+  const form = document.getElementById('upscale-form');
+
+  function updateFileCount() {
+    const files = fileInput.files;
+    if (files && files.length > 0) {
+      if (files.length === 1) {
+        fileCount.textContent = files[0].name;
+      } else {
+        fileCount.textContent = `${files.length} files selected`;
+      }
+      return;
+    }
+
+    // Fallback for browsers that expose file path only on value.
+    if (fileInput.value) {
+      const segments = fileInput.value.split(/\\|\//);
+      fileCount.textContent = segments[segments.length - 1] || '1 file selected';
+      return;
+    }
+
+    fileCount.textContent = 'No files selected';
+  }
+
+  fileInput.addEventListener('change', updateFileCount);
+  fileInput.addEventListener('input', updateFileCount);
+  fileInput.addEventListener('click', () => {
+    // Some browsers update the file input after click returns.
+    setTimeout(updateFileCount, 0);
+  });
+
+  ['dragenter', 'dragover'].forEach((eventName) => {
+    dropzone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      dropzone.classList.add('is-dragging');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((eventName) => {
+    dropzone.addEventListener(eventName, () => {
+      dropzone.classList.remove('is-dragging');
+    });
+  });
+
+  dropzone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    if (event.dataTransfer && event.dataTransfer.files) {
+      fileInput.files = event.dataTransfer.files;
+      updateFileCount();
+    }
+  });
+
+  form.addEventListener('submit', () => {
+    processBtn.disabled = true;
+    processBtn.querySelector('.btn-label').textContent = 'Processing...';
+  });
+
+  // Initial sync in case browser restores form state.
+  updateFileCount();
+
+</script>
+{% endblock %}
